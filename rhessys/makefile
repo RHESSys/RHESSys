@@ -14,7 +14,7 @@ OBJ = objects
 bool_true = $(filter T t TRUE true 1,$(strip $(1)))
 
 # Defaults for current boolean options.
-skiptests ?= T
+skiptests ?= F
 netcdf ?= T
 wmfire ?= F
 openmp ?= F

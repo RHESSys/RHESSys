@@ -1,74 +1,76 @@
-```diff
-+ TRUNK IS NOW THE DEFAULT BRANCH (REPLACING MASTER).
-+ THE MASTER BRANCH WILL REMAIN FOR ARCHIVAL PURPOSES, BUT TRUNK SHOULD NOW BE USED AS THE MAIN BRANCH.
-- SEE NEW CHANGES.    
-- NEW CODE MAY NOT BE BACKWARD COMPATIBLE WITH YOUR CURRENT FILES.    
-- PLEASE REVIEW INFORMATION ABOUT CHANGES ON THE WHAT'S NEW WIKI PAGE   
-```
-https://github.com/RHESSys/RHESSys/wiki/What's-New
-
 RHESSys - The Regional Hydro-Ecologic Simulation System
 =======================================================
 
-Github is the new home for the RHESSys code repository.
-
-The project homepage is at http://fiesta.bren.ucsb.edu/~rhessys/
-
-The old SVN repository was at http://sourceforge.net/projects/rhessys/ 
+RHESSys is a spatially distributed model of watershed hydrology and ecosystem carbon and nitrogen cycling.
+The project homepage is at https://rhessys.github.io/index.html.
+Documentation, including model setup and the changes between versions, is on the
+[wiki](https://github.com/RHESSys/RHESSys/wiki) (see [What's New](https://github.com/RHESSys/RHESSys/wiki/What's-New)).
+Model inputs can be prepared and runs managed from R with [RHESSysIOinR](https://github.com/RHESSys/RHESSysIOinR)
+and [RHESSysPreprocessing](https://github.com/RHESSys/RHESSysPreprocessing).
 
 Branches
 --------
-The "develop" branch should be used for day-to-day development, with
-RHESSys releases pushed to the "trunk" (formerly "master") branch periodically (for example
-yearly).
 
+- `trunk`: the default branch, updated with periodic releases. (`master` is kept for archival purposes only.)
+- `develop`: day-to-day development. Open pull requests against `develop`.
 
-Continuous Build and Test
--------------------------
+New code may not be backward compatible with older input files; check [What's New](https://github.com/RHESSys/RHESSys/wiki/What's-New) when updating.
 
-Continuous integration runs on GitHub Actions (`.github/workflows/tests.yml`) for pull requests and pushes to `develop`:
-unit tests (`make skiptests=F`), a determinism and water-balance check on the W8 regression case, and an
-AddressSanitizer/UndefinedBehaviorSanitizer run. See `docs/TESTING.md` for all the tests, including the before/after
-regression comparison to run on a code change (`Testing/regression/regress.sh baseline` then `check`).
+Building
+--------
 
-Travis CI is no longer used. Its configuration is kept as `.travis.yml.disabled` (running the same checks via
-`travis.sh`); see that file for how to re-enable it.
+RHESSys builds on Linux, macOS and WSL. On Ubuntu, install the dependencies:
 
-While the code is successfully compiling and running, there are a significant number of compiler warnings at this time:
+    sudo apt-get install bison flex libfl-dev clang lld libnetcdf-dev libglib2.0-dev libbsd-dev pkg-config
 
-    $ GISBASE=/usr/lib/grass64 make 2>&1 | grep warning | wc -l
-    1233
+Then build in `rhessys/`:
 
-Tests
------
+    cd rhessys
+    make            # builds rhessys7.5 in rhessys/
+    make install    # copies it to /usr/local/bin
 
-The Create Flowpaths subproject has a growing suite of tests that can be run via `make test`.  Tests are defined as .c files in the `cf/test/src` directory and will automatically get compiled and run by the `make test` target.
+Build options are passed as `T`/`F` on the make command line:
 
-Code Coverage
--------------
+| Option | Default | Effect |
+|---|---|---|
+| `netcdf` | `T` | NetCDF gridded climate input and output |
+| `wmfire` | `F` | WMFire fire spread; needs `lib/libwmfire.so` (build it as in `FIRE/Dockerfile`) |
+| `openmp` | `F` | OpenMP parallelism |
+| `skiptests` | `F` | `skiptests=F` builds and runs the C unit tests |
 
-The Create Flowpaths subproject also has a code coverage script.  This script will use [gcov](http://gcc.gnu.org/onlinedocs/gcc/Gcov.html) and [lcov](http://ltp.sourceforge.net/coverage/lcov.php) to generate an HTML coverage report and show where more tests are needed by illustrating which lines of code are not being exercised by the existing tests.
+For example, `make wmfire=T openmp=T`.
 
-Run the code coverage script:
+Docker
+------
 
-    cd cf/
-    ./generate_coverage.sh
+Images are built automatically and published on Docker Hub:
 
-This will generate an HTML report in the newly formed `cf/coverage_report/` directory.  This new directory can be copied to a webserver or opened directly in your web browser.
+- `rhessys/rhessys:trunk`: from `trunk`
+- `rhessys/rhessys:develop`: from `develop`
+- `rhessys/rhessys:fire`: from `develop`, with WMFire (`FIRE/Dockerfile`)
 
-Static Analysis
----------------
+Testing
+-------
 
-RHESSys can be analyzed by [cppcheck](http://cppcheck.sourceforge.net/) in a few seconds with the following command:
+Continuous integration runs on GitHub Actions (`.github/workflows/tests.yml`) for pull requests and pushes to
+`develop`: the C unit tests, a determinism and water-balance check on the W8 test watershed, and an
+AddressSanitizer/UndefinedBehaviorSanitizer run.
 
-    cppcheck . --quiet
+Before merging a code change, run the regression comparison, which compares the model outputs with and without
+your change:
 
-OR to see the output, and save the errors out to a textfile:
+    Testing/regression/regress.sh baseline w8_fast w8_fire_nc
+    Testing/regression/regress.sh check w8_fast w8_fire_nc
 
-    cppcheck . 2> err.txt
-    cat err.txt
+See [docs/TESTING.md](docs/TESTING.md) for all the tests and how to read their results.
 
-    $ wc -l err.txt
-    16
+Repository layout
+-----------------
 
-Static analysis will show things like memory leaks, out-of-bound references, and null pointers.  It is generally assumed a good thing to have your code be "static analysis clean".
+| Path | Contents |
+|---|---|
+| `rhessys/` | Model source and makefile |
+| `FIRE/` | WMFire fire spread library |
+| `Testing/` | W8 test watershed inputs, example scripts, regression harness |
+| `util/` | Output filter examples, NetCDF climate tools, GRASS and awk utilities |
+| `docs/` | Testing guide and development log |
