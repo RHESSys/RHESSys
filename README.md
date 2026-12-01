@@ -1,7 +1,7 @@
 RHESSys - The Regional Hydro-Ecologic Simulation System
 =======================================================
 
-RHESSys is a spatially distributed model of watershed hydrology and ecosystem carbon and nitrogen cycling.
+RHESSys is a spatially distributed ecohydrological model that simulates hydrology, dynamic plant growth, carbon, and nutrient cycling and transport.
 The project homepage is at https://rhessys.github.io/index.html.
 Documentation, including model setup and the changes between versions, is on the
 [wiki](https://github.com/RHESSys/RHESSys/wiki) (see [What's New](https://github.com/RHESSys/RHESSys/wiki/What's-New)).
