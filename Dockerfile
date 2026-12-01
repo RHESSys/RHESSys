@@ -29,7 +29,7 @@ RUN DEBIAN_FRONTEND="noninteractive" apt-get update && \
 # make rhessys and install it (install path set in makefile)
 WORKDIR /RHESSys
 COPY ./rhessys .
-RUN make clean && make openmp='T' 
+RUN make clean && make skiptests='T' openmp='T'
 #CC=clang-20 CMD_OPTS='-fuse-ld=lld'
 
 # Special thanks to Ojas for finding Viruzzo and other excellent people over at the RPS Discord server who donated their time, patience and expertise to help us get this dockerfile fixed and cleaned up, in accordance with good IT practices.

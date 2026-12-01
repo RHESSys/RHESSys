@@ -6,7 +6,7 @@ The tests that come with RHESSys, when each one runs, and how to run the ones yo
 
 | When it runs                                                      | Test                                             | What it checks                                                                                                                            | How to run                                      |
 | ----------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **During the build** (opt-in)                                     | [[#C unit tests]]                                | Small functions and the output filter parser                                                                                              | `make skiptests=F` in `rhessys/`                |
+| **During the build** (default)                                    | [[#C unit tests]]                                | Small functions and the output filter parser                                                                                              | `make` in `rhessys/`                            |
 | **CI** (GitHub Actions, every pull request and push to `develop`) | [CI workflow](#ci)                               | Unit tests; the `w8_fast` case runs, gives the same result twice, and conserves water; no memory errors (ASan/UBSan)                      | automatic                                       |
 | **Manual**: before you merge a code change                        | [[#Regression comparison]]                       | Your change's outputs against the unchanged code's outputs, plus water balance (pass/fail) and carbon and nitrogen balances (report only) | `regress.sh baseline`, then `regress.sh check`  |
 | **Manual**: quick checks, no reference needed                     | [[#Determinism and sanitizers]], `make functest` | Same result twice and water balance; memory errors and undefined behavior                                                                 | `regress.sh determinism`, `regress.sh sanitize` |
@@ -16,8 +16,8 @@ The tests that come with RHESSys, when each one runs, and how to run the ones yo
 
 ## C unit tests
 
-- `rhessys/test/src/*.c`, built against the model objects and run by `make skiptests=F` in `rhessys/`.
-- A plain `make` skips them (the default is `skiptests=T`).
+- `rhessys/test/src/*.c`, built against the model objects and run by `make` in `rhessys/` (the default is `skiptests=F`).
+- They need `libglib2.0-dev` and `libbsd-dev`. `make skiptests=T` builds the model without them; the Docker images build this way.
 - **Pass:** the build finishes. **Fail:** the build stops at the first failing test, with `not ok` in the output.
 
 ## CI
