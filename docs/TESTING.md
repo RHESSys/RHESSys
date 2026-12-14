@@ -252,7 +252,7 @@ From `out/basin_carbon_daily.csv` (basin averages, kgC/m²). Same form: residual
 What to expect on the current code:
 
 - `w8_fast` closes: total residual about +0.0001 kgC/m² over 5 years.
-- `w8_fire_nc` leaves about +0.011 kgC/m², on fire days: part of the burned material goes to ash, which is counted as storage, and a remainder on three fire days is not explained yet (DEV_LOG #36, #37).
+- `w8_fire_nc` leaves about +0.011 kgC/m², on fire days: part of the burned material goes to ash, which is counted as storage, and a remainder on three fire days is not explained yet.
 
 ### Nitrogen balance (report only)
 
@@ -269,8 +269,8 @@ From `out/basin_nitrogen_daily.csv` (basin averages, kgN/m²). Same form and out
 
 What to expect on the current code:
 
-- `w8_fast` leaves −0.0007 kgN/m² over 5 years (0.159 kgN/m² deposited): a small amount of N created that is not located yet (DEV_LOG #32).
-- `w8_fire_nc` leaves −0.0012 kgN/m²; fire days each add about −(ash N added), because burned N that goes to ash is counted both as burned and as storage (#37).
+- `w8_fast` leaves −0.0007 kgN/m² over 5 years (0.159 kgN/m² deposited): a small amount of N created that is not located yet.
+- `w8_fire_nc` leaves −0.0012 kgN/m²; fire days each add about −(ash N added), because burned N that goes to ash is counted both as burned and as storage.
 - Daily N fluxes are small (1e-6 to 1e-4 kgN/m²) and the CSV has 6 decimal places, so single days are coarse; the total over the run is the useful number.
 
 ### Determinism and sanitizers

@@ -23,8 +23,8 @@ Outputs are printed with 6 decimals, so the daily residual is limited by roundin
 Carbon and nitrogen balances (REPORT ONLY, never fail): same form,
   residual(day) = inputs - outputs - d(storage), summed over the run.
 
-Carbon, out/basin_carbon_daily.csv (kgC/m2). Closes to ~1e-4 on w8_fast since the #17 and #22
-fixes (2026-11-20):
+Carbon, out/basin_carbon_daily.csv (kgC/m2). Closes to ~1e-4 on w8_fast since the November 2026
+fixes (mr_deficit repayment and litter 3 respiration):
   inputs  = net_plant_psn                             (GPP - MR - GR, cover-weighted)
   outputs = heterotrophic resp (litr1-4 + litr1-4_bg + soil1-4 hr)
             + streamflow_DOC + gw.DOCout
@@ -32,10 +32,10 @@ fixes (2026-11-20):
   storage = totalc + soil_cs.DOC + surface_DOC + ash_DOC + gw.DOC
   patch.totalc = cover-weighted stratum totalc (plant + CWD) + soil + litter (incl. below ground).
   The fire consumed terms are gross and ash is storage, so fire days show -(ash added) as
-  residual (DEV_LOG #37); w8_fire_nc also has an unexplained remainder on fire days (#36).
+  residual; w8_fire_nc also has an unexplained remainder on fire days.
 
-Nitrogen, out/basin_nitrogen_daily.csv (kgN/m2). Closes to ~1e-3 on the W8 cases since the #31 fix
-(2026-11-24); the remainder is #32:
+Nitrogen, out/basin_nitrogen_daily.csv (kgN/m2). Closes to ~1e-3 on the W8 cases since the litter NO3 fix
+(2026-11-24); the remainder is not located yet:
   inputs  = ndep_NO3 + ndep_NH4 + ndf.nfix_to_sminn + fertilizer_NO3_in + fertilizer_NH4_in
   outputs = ndf.denitrif + streamflow_NO3 + streamflow_NH4 + streamflow_DON
             + gw.NO3out + gw.NH4out + gw.DONout
@@ -44,7 +44,7 @@ Nitrogen, out/basin_nitrogen_daily.csv (kgN/m2). Closes to ~1e-3 on the W8 cases
             + NO3_stored (canopy) + fertilizer_NO3 + fertilizer_NH4 (surface fertilizer)
             + ash_DON + gw.NO3 + gw.NH4 + gw.DON
   patch.totaln = cover-weighted stratum totaln (plant incl. npool/retransn + CWD) + soil organic
-  + nitrate + sminn (NH4) + litter (incl. below ground). Fire days show -(ash N added) (#37).
+  + nitrate + sminn (NH4) + litter (incl. below ground). Fire days show -(ash N added).
   The fire columns (added 2026-11-24) are optional: if a filter lacks them they count as 0.
   Daily N fluxes are ~1e-6..1e-4 kgN/m2 and the CSV has 6 decimals, so single days are coarse;
   the cumulative residual is the useful number.
