@@ -1183,6 +1183,7 @@ struct  landuse_default
 {
         int ID;
         int msr_sat_transfer_flag; 			/* 0 OFF 1 ON */
+        int msr_solute_transfer_flag; 		/* 0 OFF 1 ON: NO3, NH4, DON, DOC move with patch family water transfers */
         int msr_shading_flag; 			        /* 0 OFF 1 ON */
         int salience_fire_level; 			        /* 0 NONE 1 LOW 2 MID 3 HIGH */
         int fuel_treatment_type; 			        /* 1 understory, 2 overstory 3 both */
@@ -2059,6 +2060,10 @@ struct patch_object
         double  rz_transfer;            /* m water      */
         double  unsat_transfer;         /* m water      */
         double  sat_transfer;           /* m water      */
+        double  fam_NO3_transfer;       /* kgN/m2, + = gained in patch family routing */
+        double  fam_NH4_transfer;       /* kgN/m2      */
+        double  fam_DON_transfer;       /* kgN/m2      */
+        double  fam_DOC_transfer;       /* kgC/m2      */
 
         struct  base_station_object     **base_stations;
         struct  soil_default            **soil_defaults;

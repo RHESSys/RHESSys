@@ -25,6 +25,30 @@
 /*										                        */
 /*	July, 2019 William Burke						            */
 /*											                    */
+/*	Dec 2026 - solutes (landuse msr_solute_transfer_flag = 1):  */
+/*	soil NO3, NH4 (sminn), DON and DOC move with the family     */
+/*	water transfers, as subsurface lateral routing moves them   */
+/*	(update_drainage_land.c, compute_N_leached with the same    */
+/*	decay / adsorption parameters). A losing patch releases the */
+/*	solute dissolved in the water it loses: water from rz+unsat */
+/*	takes the profile from the surface to the water table       */
+/*	(s1 = 0, s2 = pre-transfer sat_deficit) at the actual       */
+/*	rz+unsat water content (Qout scaled by sat_deficit /        */
+/*	(rz+unsat), since the pore water over that range is         */
+/*	sat_deficit); water from the sat zone (unmet unsat loss, or */
+/*	sat transfers) takes the profile below the water table      */
+/*	(s1 = sat_deficit, s2 = soil_water_cap). Releases use the   */
+/*	pre-transfer stores and are gated by the losing patch's     */
+/*	flag (like sh_l). The family pool goes to the gaining       */
+/*	patches in proportion to their water gain (rz+unsat+sat,    */
+/*	volume), so mass is conserved; if nothing gains, nothing    */
+/*	moves. Pools are bulk soil pools, so gains are added to     */
+/*	them directly. Net daily change per patch (kg/m2, + gain):  */
+/*	fam_NO3/NH4/DON/DOC_transfer. Only with grow_flag.          */
+/*	Note: with msr_sat_transfer_flag = 1 the sat loser update   */
+/*	(loop 4) adds sat_transfer (< 0) to sat_deficit, i.e. the   */
+/*	loser also gains water, and overwrites the unmet-loss       */
+/*	sat_transfer; not changed here.                             */
 /*--------------------------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h> // i think not needed?
@@ -47,6 +71,9 @@ void compute_patch_family_routing(struct zone_object *zone,
         double,
         double,
         double);
+
+    double compute_N_leached(int, double, double, double, double, double, double,
+                             double, double, double, double, double, double, double *);
 
     /*--------------------------------------------------------------*/
     /*	Local variable definition.			                        */
@@ -106,6 +133,8 @@ void compute_patch_family_routing(struct zone_object *zone,
         double dL_adj[p_ct];     // adjustment to dL based on difference between dL_act and dG_act, vol water
         double dL_sat_adj[p_ct]; // adjustment to dL_sat based on difference between dL_sat_act and dG_sat_act, vol water
         double wet_unsat[p_ct];  // wetnes in unsat - rz+unsat/satdef
+        double pre_sd[p_ct];
+        double pre_w[p_ct];
 
         /* Initializations */
         p_ct_incl_sat = 0;
@@ -141,6 +170,12 @@ void compute_patch_family_routing(struct zone_object *zone,
             zone[0].patch_families[pf][0].patches[i][0].rz_transfer = 0;
             zone[0].patch_families[pf][0].patches[i][0].unsat_transfer = 0;
             zone[0].patch_families[pf][0].patches[i][0].sat_transfer = 0;
+            zone[0].patch_families[pf][0].patches[i][0].fam_NO3_transfer = 0;
+            zone[0].patch_families[pf][0].patches[i][0].fam_NH4_transfer = 0;
+            zone[0].patch_families[pf][0].patches[i][0].fam_DON_transfer = 0;
+            zone[0].patch_families[pf][0].patches[i][0].fam_DOC_transfer = 0;
+            pre_sd[i] = zone[0].patch_families[pf][0].patches[i][0].sat_deficit;
+            pre_w[i] = zone[0].patch_families[pf][0].patches[i][0].rz_storage + zone[0].patch_families[pf][0].patches[i][0].unsat_storage;
 
             // check if sat deficit is >0
             if (zone[0].patch_families[pf][0].patches[i][0].sat_deficit > ZERO)
@@ -457,6 +492,80 @@ void compute_patch_family_routing(struct zone_object *zone,
             }
 
         }     // end loop 4
+
+        /*--------------------------------------------------------------*/
+        /*	loop 5, solutes follow the water (see PROGRAMMER NOTES)     */
+        /*--------------------------------------------------------------*/
+        if (command_line[0].grow_flag > 0)
+        {
+            double rel[p_ct][4];
+            double pool[4] = {0.0, 0.0, 0.0, 0.0};
+            double gain_sum = 0.0;
+            int k, any_rel = 0;
+
+            for (i = 0; i < p_ct; i++)
+            {
+                struct patch_object *p = zone[0].patch_families[pf][0].patches[i];
+                double q_u = max(0.0, -(p[0].rz_transfer + p[0].unsat_transfer));
+                double q_s = max(0.0, -p[0].sat_transfer);
+                double *store[4] = {&p[0].soil_ns.nitrate, &p[0].soil_ns.sminn, &p[0].soil_ns.DON, &p[0].soil_cs.DOC};
+                double decay[4] = {p[0].soil_defaults[0][0].N_decay_rate, p[0].soil_defaults[0][0].N_decay_rate,
+                                   p[0].soil_defaults[0][0].DOM_decay_rate, p[0].soil_defaults[0][0].DOM_decay_rate};
+                double adsorb[4] = {p[0].soil_defaults[0][0].NO3_adsorption_rate, p[0].soil_defaults[0][0].NH4_adsorption_rate,
+                                    p[0].soil_defaults[0][0].DON_adsorption_rate, p[0].soil_defaults[0][0].DOC_adsorption_rate};
+
+                gain_sum += (max(0.0, p[0].rz_transfer + p[0].unsat_transfer) + max(0.0, p[0].sat_transfer)) * p[0].area;
+
+                for (k = 0; k < 4; k++)
+                {
+                    rel[i][k] = 0.0;
+                    if (p[0].landuse_defaults[0][0].msr_solute_transfer_flag < 1) continue;
+                    if (q_u > ZERO && pre_sd[i] > ZERO && pre_w[i] > ZERO)
+                        rel[i][k] = compute_N_leached(command_line[0].verbose_flag, *store[k], q_u * pre_sd[i] / pre_w[i],
+                            0.0, pre_sd[i], p[0].m, 0.0,
+                            p[0].soil_defaults[0][0].porosity_0, p[0].soil_defaults[0][0].porosity_decay, decay[k],
+                            p[0].soil_defaults[0][0].active_zone_z, p[0].soil_defaults[0][0].soil_depth, adsorb[k],
+                            p[0].transmissivity_profile);
+                    if (q_s > ZERO)
+                        rel[i][k] += compute_N_leached(command_line[0].verbose_flag, *store[k] - rel[i][k], q_s,
+                            max(pre_sd[i], 0.0), p[0].soil_defaults[0][0].soil_water_cap, p[0].m, 0.0,
+                            p[0].soil_defaults[0][0].porosity_0, p[0].soil_defaults[0][0].porosity_decay, decay[k],
+                            p[0].soil_defaults[0][0].active_zone_z, p[0].soil_defaults[0][0].soil_depth, adsorb[k],
+                            p[0].transmissivity_profile);
+                    rel[i][k] = max(0.0, min(rel[i][k], *store[k]));
+                    if (rel[i][k] > 0.0) any_rel = 1;
+                }
+            }
+
+            if (any_rel && gain_sum > ZERO)
+            {
+                for (i = 0; i < p_ct; i++)
+                {
+                    struct patch_object *p = zone[0].patch_families[pf][0].patches[i];
+                    double *store[4] = {&p[0].soil_ns.nitrate, &p[0].soil_ns.sminn, &p[0].soil_ns.DON, &p[0].soil_cs.DOC};
+                    double *diag[4] = {&p[0].fam_NO3_transfer, &p[0].fam_NH4_transfer, &p[0].fam_DON_transfer, &p[0].fam_DOC_transfer};
+                    for (k = 0; k < 4; k++)
+                    {
+                        *store[k] -= rel[i][k];
+                        *diag[k] -= rel[i][k];
+                        pool[k] += rel[i][k] * p[0].area;
+                    }
+                }
+                for (i = 0; i < p_ct; i++)
+                {
+                    struct patch_object *p = zone[0].patch_families[pf][0].patches[i];
+                    double share = (max(0.0, p[0].rz_transfer + p[0].unsat_transfer) + max(0.0, p[0].sat_transfer)) * p[0].area / gain_sum;
+                    double *store[4] = {&p[0].soil_ns.nitrate, &p[0].soil_ns.sminn, &p[0].soil_ns.DON, &p[0].soil_cs.DOC};
+                    double *diag[4] = {&p[0].fam_NO3_transfer, &p[0].fam_NH4_transfer, &p[0].fam_DON_transfer, &p[0].fam_DOC_transfer};
+                    if (share <= 0.0) continue;
+                    for (k = 0; k < 4; k++)
+                    {
+                        *store[k] += pool[k] * share / p[0].area;
+                        *diag[k] += pool[k] * share / p[0].area;
+                    }
+                }
+            }
+        }
 
         /*--------------------------------------------------------------*/
         /*	Testing -_-                                              	*/
