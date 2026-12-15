@@ -25,6 +25,11 @@
 /*								*/
 /*	PROGRAMMER NOTES					*/
 /*								*/
+/*	Dec 2026: the N a resprout puts into the stratum (its	*/
+/*	set pools less the N they replace, times cover) is taken*/
+/*	from soil sminn, then nitrate, then litr1n. If all of	*/
+/*	those run out the rest is still created; a warning is	*/
+/*	printed.						*/
 /*								*/
 /*              modified from Peter Thornton (1998)             */
 /*                      dynamic - 1d-bgc ver4.0                 */
@@ -48,12 +53,12 @@ int allocate_annual_growth(				int id,
 						   struct ndayflux_patch_struct *ndf_patch,
 						   struct litter_c_object *cs_litr,
 						   struct litter_n_object *ns_litr,
+						   struct soil_n_object *ns_soil,
 						   struct epconst_struct epc,
 						   struct command_line_object *command_line)
 {
-    /* Unused parameters retained for interface compatibility: default_ID, cover_fraction, command_line. */
+    /* Unused parameters retained for interface compatibility: default_ID, command_line. */
     (void)default_ID;
-    (void)cover_fraction;
     (void)command_line;
 	/*------------------------------------------------------*/
 	/*	Local function declarations.						*/
@@ -79,6 +84,9 @@ int allocate_annual_growth(				int id,
 	/* Cleanup note: removed unused locals delta_* wood totals and temporary leaf/stem tracking terms. */
 	
 	int ok=1;
+	int resprouted = 0;
+	double resprout_n0 = 0.0;
+	double resprout_need, resprout_take;
 	double storage_transfer_prop;
 	double cnl, cnlw, cndw, cnfr, mean_cn;
 	double fcroot, flive, fdead, fleaf, froot, fwood;
@@ -491,6 +499,22 @@ int allocate_annual_growth(				int id,
 	if ((cdf->leafc_store_to_leafc_transfer + cs->leafc) <= epc.min_leaf_carbon) {
 		if (cs->num_resprout < epc.max_years_resprout) {
 
+		if (epc.veg_type == TREE) {
+			resprout_n0 = (ns->npool + ns->retransn + ns->leafn + ns->leafn_store + ns->leafn_transfer
+				+ ns->frootn + ns->frootn_store + ns->frootn_transfer
+				+ ns->livestemn_store + ns->livestemn_transfer + ns->deadstemn_store + ns->deadstemn_transfer
+				+ ns->livecrootn_store + ns->livecrootn_transfer + ns->deadcrootn_store + ns->deadcrootn_transfer
+				+ ndf->leafn_store_to_leafn_transfer + ndf->frootn_store_to_frootn_transfer
+				+ ndf->livestemn_store_to_livestemn_transfer + ndf->deadstemn_store_to_deadstemn_transfer
+				+ ndf->livecrootn_store_to_livecrootn_transfer + ndf->deadcrootn_store_to_deadcrootn_transfer);
+		}
+		else {
+			resprout_n0 = (ns->npool + ns->retransn + ns->leafn + ns->leafn_store + ns->leafn_transfer
+				+ ns->frootn + ns->frootn_store + ns->frootn_transfer
+				+ ndf->leafn_store_to_leafn_transfer + ndf->frootn_store_to_frootn_transfer);
+		}
+		resprouted = 1;
+
 		printf("Resprouting stratum %d\n", id);
 
 		/*cs->stem_density = epc.resprout_stem_density;*/
@@ -593,6 +617,40 @@ int allocate_annual_growth(				int id,
 		ns->deadcrootn_transfer += ndf->deadcrootn_store_to_deadcrootn_transfer;
 	}
 
+
+	/*--------------------------------------------------------------*/
+	/*	resprout N comes from soil mineral N, then litter 1	*/
+	/*--------------------------------------------------------------*/
+	if (resprouted) {
+		if (epc.veg_type == TREE) {
+			resprout_need = (ns->npool + ns->retransn + ns->leafn + ns->leafn_store + ns->leafn_transfer
+				+ ns->frootn + ns->frootn_store + ns->frootn_transfer
+				+ ns->livestemn_store + ns->livestemn_transfer + ns->deadstemn_store + ns->deadstemn_transfer
+				+ ns->livecrootn_store + ns->livecrootn_transfer + ns->deadcrootn_store + ns->deadcrootn_transfer
+				- resprout_n0) * cover_fraction;
+		}
+		else {
+			resprout_need = (ns->npool + ns->retransn + ns->leafn + ns->leafn_store + ns->leafn_transfer
+				+ ns->frootn + ns->frootn_store + ns->frootn_transfer
+				- resprout_n0) * cover_fraction;
+		}
+		resprout_need = max(resprout_need, 0.0);
+
+		resprout_take = min(resprout_need, max(ns_soil->sminn, 0.0));
+		ns_soil->sminn -= resprout_take;
+		resprout_need -= resprout_take;
+
+		resprout_take = min(resprout_need, max(ns_soil->nitrate, 0.0));
+		ns_soil->nitrate -= resprout_take;
+		resprout_need -= resprout_take;
+
+		resprout_take = min(resprout_need, max(ns_litr->litr1n, 0.0));
+		ns_litr->litr1n -= resprout_take;
+		resprout_need -= resprout_take;
+
+		if (resprout_need > ZERO)
+			printf("\nWARNING: resprouting stratum %d created %g kgN/m2 (soil and litter N used up)", id, resprout_need);
+	}
 
 	/* transfer excess N in npool to retransn */
 	if (ns->npool > ZERO) {
