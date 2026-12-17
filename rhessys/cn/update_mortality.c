@@ -37,6 +37,9 @@
 /*                                                              */
 /*	from P.Thornton (1997) version of 1d_bgc		*/
 /*                                                              */
+/*	Dec 2026: a negative cpool no longer also zeroes npool	*/
+/*	(and the reverse); that deleted the other pool.		*/
+/*                                                              */
 /*                                                              */
 /*--------------------------------------------------------------*/
 
@@ -247,14 +250,16 @@ void update_mortality(
 	/* ---------------------------------------- */
 	/* CARBON mortality state variable update   */
 	/* ---------------------------------------- */
-	/* if cpool or npooll has gone negative = just zero it out and add nothing to litter */
+	/* if cpool or npool has gone negative = just zero it out and add nothing to litter */
 	/* this could cause C balance or N balance issues but best option as Cpool really shouldn't be negative */
-	if ((m_cpool < 0) || (m_npool < 0))
+	if (m_cpool < 0)
 	{
 		cs->cpool = 0.0;
-		ns->npool = 0.0;
-		/* zero out fluxes to litter */
 		m_cpool = 0.0;
+	}
+	if (m_npool < 0)
+	{
+		ns->npool = 0.0;
 		m_npool = 0.0;
 	}
 

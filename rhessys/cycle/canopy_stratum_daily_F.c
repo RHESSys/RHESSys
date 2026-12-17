@@ -17,6 +17,10 @@
 /*								*/
 /*	PROGRAMMER NOTES					*/
 /*								*/
+/*	Dec 2026: canopy NO3 starts as pass-through (all of it	*/
+/*	in NO3_throughfall), like rain_throughfall. Strata that	*/
+/*	skip the vegetated block (NON_VEG, or no PAI) used to	*/
+/*	set NO3_stored and NO3_throughfall to 0, deleting it.	*/
 /*								*/
 /*--------------------------------------------------------------*/
 #include <stdio.h>
@@ -423,8 +427,8 @@ void	canopy_stratum_daily_F(
 	rainy_evaporation = 0;
 	dry_evaporation = 0;
 	total_incoming_PAR = PAR_diffuse + PAR_direct;
-	NO3_stored=0;
-	NO3_throughfall=0;
+	NO3_stored = 0.0;
+	NO3_throughfall = stratum[0].NO3_stored + patch[0].NO3_throughfall;
 
 	ustar = patch[0].ustar;
 

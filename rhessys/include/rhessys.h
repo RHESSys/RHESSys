@@ -1491,6 +1491,7 @@ struct  ndayflux_patch_struct
 
     double net_mineralized;   /* (kgN/m2/d) net mineralization */
     double net_mineralized_bg;   /* (kgN/m2/d) net mineralization */
+    double sminn_deficit_bg;     /* (kgN/m2/d) root immobilization not met by mineral N, taken in update_decomp */
     /* potential mineralization */
     double pmnf_l1s1;           /* (kgN/m2/d) microbial assim. of labile lit */
     double pmnf_l2s2;           /* (kgN/m2/d) microbial assim. of cellulose lit */

@@ -30,6 +30,8 @@
 /*								*/
 /*								*/
 /*	PROGRAMMER NOTES					*/
+/*	Dec 2026: also takes ndf->sminn_deficit_bg, the root	*/
+/*	immobilization update_decomp_root couldn't cover.	*/
 /*								*/
 /*		modified from Peter Thornton (1998)		*/
 /*			dynamic - 1d-bgc ver4.0			*/
@@ -378,6 +380,7 @@ int update_decomp(
 	ns_soil->soil4n	      -= ndf->soil4n_to_sminn;
 	/* Fluxes into mineralized N pool */
 	/* Fluxes output of mineralized N pool for net microbial immobilization */
+	daily_net_nmin -= ndf->sminn_deficit_bg;
 
 	if (daily_net_nmin > ZERO)
 		ns_soil->sminn += daily_net_nmin; //using the same sminn pool as below ground litter
@@ -426,7 +429,7 @@ int update_decomp(
 	total_N = ns_litr->litr1n + ns_litr->litr2n +  ns_litr->litr3n
 		+ ns_litr->litr4n + ns_soil->soil1n + ns_soil->soil2n
 		+ ns_soil->soil3n + ns_soil->soil4n + ns_soil->sminn + ns_soil->nitrate;
-	balance = (total_preday_N)  - (total_N + ndf->sminn_to_npool);
+	balance = (total_preday_N)  - (total_N + ndf->sminn_to_npool + ndf->sminn_deficit_bg);
 	if (fabs(balance) > ZERO)
 		printf("\n Decomp N doesn't balance by %lf ", balance);
 

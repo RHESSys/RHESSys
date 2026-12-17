@@ -85,6 +85,7 @@ void	canopy_stratum_growth(
 		struct ndayflux_patch_struct *,
 		struct	litter_c_object *,
 		struct	litter_n_object *,
+		struct	soil_n_object *,
 		struct	epconst_struct,
 		struct	command_line_object *);
 
@@ -176,6 +177,7 @@ void	canopy_stratum_growth(
 			&(patch[0].ndf),
 			&(patch[0].litter_cs),
 			&(patch[0].litter_ns),
+			&(patch[0].soil_ns),
 			stratum[0].defaults[0][0].epc,
 			command_line) != 0){
 			fprintf(stderr,"FATAL ERROR: in allocate_annual_growth");

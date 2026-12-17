@@ -31,6 +31,13 @@
 /*								*/
 /*	PROGRAMMER NOTES					*/
 /*								*/
+/*	Dec 2026: runs before update_decomp, so the mineral N	*/
+/*	that resolve_sminn_competition counted on (including	*/
+/*	the day's soil and litter mineralization) may not be	*/
+/*	there yet. Immobilization that mineral N can't cover	*/
+/*	is passed on as ndf->sminn_deficit_bg and taken in	*/
+/*	update_decomp. Before, the withdrawal was cut but the	*/
+/*	soil pools kept the full gain, which created N.		*/
 /*								*/
 /*--------------------------------------------------------------*/
 #include <stdlib.h>
@@ -112,6 +119,7 @@ int update_decomp_root(
 	(void)cn_s3;
 	(void)cn_s4;
 	daily_net_nmin = 0.0;
+	ndf->sminn_deficit_bg = 0.0;
 	/* labile litter fluxes */
 	if (cs_litr->litr1c_bg > ZERO) {
 		if (nlimit && ndf->pmnf_l1s1_bg > ZERO){
@@ -241,7 +249,8 @@ int update_decomp_root(
 			//printf("In update below ground decomp not enough for mineral N will reduce accordingly \n");
 			balance = ns_soil->sminn + ns_soil->nitrate + daily_net_nmin;
 			//printf("\n below ground litter required %lf balance unmet %lf \n", -1.0*daily_net_nmin, balance);
-			daily_net_nmin = -1.0 * (ns_soil->sminn + ns_soil->nitrate);
+			daily_net_nmin = -1.0 * max(ns_soil->sminn + ns_soil->nitrate, 0.0);
+			ndf->sminn_deficit_bg = -1.0 * balance + min(ns_soil->sminn + ns_soil->nitrate, 0.0);
 
 		}
 		nitrate_immob = min(ns_soil->nitrate, -1.0*daily_net_nmin);
