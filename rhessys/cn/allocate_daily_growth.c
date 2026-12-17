@@ -25,6 +25,11 @@
 /*								*/
 /*	PROGRAMMER NOTES					*/
 /*								*/
+/*	Dec 2026: the max_lai cap for non-TREE strata no	*/
+/*	longer adds the trimmed leaf C and N back to cpool and	*/
+/*	npool. Trimming cpool_to_leafc already leaves them	*/
+/*	there (update_C/N_stratum_daily debit only the flux),	*/
+/*	so the add-back created C and N each day the cap hit.	*/
 /*								*/
 /*              modified from Peter Thornton (1998)             */
 /*                      dynamic - 1d-bgc ver4.0                 */
@@ -416,9 +421,6 @@ int allocate_daily_growth(int nlimit,
 		     excess_allocation_to_leaf = min(cdf->cpool_to_leafc,  excess_c);
 		     cdf->cpool_to_leafc -= excess_allocation_to_leaf;
 		     ndf->npool_to_leafn = max(ndf->npool_to_leafn - excess_allocation_to_leaf / cnl, 0.0);
-
-		     cs->cpool += excess_allocation_to_leaf;
-		     ns->npool += excess_allocation_to_leaf / cnl;
 		}
 	}
 
