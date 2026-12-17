@@ -1,7 +1,7 @@
 # Unbuilt source files: pending removal
 
-These 35 `.c` files were removed from the source tree on 2026-11-20 (commit `5586dabe`,
-DEV_LOG finding #29). They are kept here, at their original relative paths, for a while,
+These 35 `.c` files were removed from the source tree on 2026-11-20 (commit `51222307`).
+They are kept here, at their original relative paths, for a while,
 so anyone who still needs one can claim it before they are deleted for good.
 
 - **Not compiled.** The makefile never listed them, and this folder is outside the
