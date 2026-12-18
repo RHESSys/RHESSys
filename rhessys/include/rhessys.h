@@ -1385,6 +1385,8 @@ struct  cdayflux_patch_struct
     double cwdc_to_litr3c_bg;   /* (kgC/m2/d) CWD to shielded cellulose litter */
     double cwdc_to_litr4c_bg;   /* (kgC/m2/d) CWD to lignin litter */
 
+    double resprout_c;          /* (kgC/m2/d) C put in by resprouting strata; an input to the C balance */
+
 
     /* daily heterotroph respiration fluxes */
     double litr1c_hr;         /* (kgC/m2/d) labile litter respiration */

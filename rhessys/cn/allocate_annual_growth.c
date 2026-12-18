@@ -29,7 +29,8 @@
 /*	set pools less the N they replace, times cover) is taken*/
 /*	from soil sminn, then nitrate, then litr1n. If all of	*/
 /*	those run out the rest is still created; a warning is	*/
-/*	printed.						*/
+/*	printed. The C it puts in has no source in the patch, so*/
+/*	it is counted as an input: cdf_patch->resprout_c.	*/
 /*								*/
 /*              modified from Peter Thornton (1998)             */
 /*                      dynamic - 1d-bgc ver4.0                 */
@@ -86,6 +87,7 @@ int allocate_annual_growth(				int id,
 	int ok=1;
 	int resprouted = 0;
 	double resprout_n0 = 0.0;
+	double resprout_c0 = 0.0;
 	double resprout_need, resprout_take;
 	double storage_transfer_prop;
 	double cnl, cnlw, cndw, cnfr, mean_cn;
@@ -513,6 +515,20 @@ int allocate_annual_growth(				int id,
 				+ ns->frootn + ns->frootn_store + ns->frootn_transfer
 				+ ndf->leafn_store_to_leafn_transfer + ndf->frootn_store_to_frootn_transfer);
 		}
+		if (epc.veg_type == TREE) {
+			resprout_c0 = (cs->cpool + cs->leafc + cs->leafc_store + cs->leafc_transfer
+				+ cs->frootc + cs->frootc_store + cs->frootc_transfer + cs->gresp_store + cs->gresp_transfer
+				+ cs->livestemc_store + cs->livestemc_transfer + cs->deadstemc_store + cs->deadstemc_transfer
+				+ cs->livecrootc_store + cs->livecrootc_transfer + cs->deadcrootc_store + cs->deadcrootc_transfer
+				+ cdf->leafc_store_to_leafc_transfer + cdf->frootc_store_to_frootc_transfer + cdf->gresp_store_to_gresp_transfer
+				+ cdf->livestemc_store_to_livestemc_transfer + cdf->deadstemc_store_to_deadstemc_transfer
+				+ cdf->livecrootc_store_to_livecrootc_transfer + cdf->deadcrootc_store_to_deadcrootc_transfer);
+		}
+		else {
+			resprout_c0 = (cs->cpool + cs->leafc + cs->leafc_store + cs->leafc_transfer
+				+ cs->frootc + cs->frootc_store + cs->frootc_transfer + cs->gresp_store + cs->gresp_transfer
+				+ cdf->leafc_store_to_leafc_transfer + cdf->frootc_store_to_frootc_transfer + cdf->gresp_store_to_gresp_transfer);
+		}
 		resprouted = 1;
 
 		printf("Resprouting stratum %d\n", id);
@@ -619,7 +635,8 @@ int allocate_annual_growth(				int id,
 
 
 	/*--------------------------------------------------------------*/
-	/*	resprout N comes from soil mineral N, then litter 1	*/
+	/*	resprout N comes from soil mineral N, then litter 1;	*/
+	/*	resprout C is recorded as an input			*/
 	/*--------------------------------------------------------------*/
 	if (resprouted) {
 		if (epc.veg_type == TREE) {
@@ -650,6 +667,19 @@ int allocate_annual_growth(				int id,
 
 		if (resprout_need > ZERO)
 			printf("\nWARNING: resprouting stratum %d created %g kgN/m2 (soil and litter N used up)", id, resprout_need);
+
+		if (epc.veg_type == TREE) {
+			cdf_patch->resprout_c += (cs->cpool + cs->leafc + cs->leafc_store + cs->leafc_transfer
+				+ cs->frootc + cs->frootc_store + cs->frootc_transfer + cs->gresp_store + cs->gresp_transfer
+				+ cs->livestemc_store + cs->livestemc_transfer + cs->deadstemc_store + cs->deadstemc_transfer
+				+ cs->livecrootc_store + cs->livecrootc_transfer + cs->deadcrootc_store + cs->deadcrootc_transfer
+				- resprout_c0) * cover_fraction;
+		}
+		else {
+			cdf_patch->resprout_c += (cs->cpool + cs->leafc + cs->leafc_store + cs->leafc_transfer
+				+ cs->frootc + cs->frootc_store + cs->frootc_transfer + cs->gresp_store + cs->gresp_transfer
+				- resprout_c0) * cover_fraction;
+		}
 	}
 
 	/* transfer excess N in npool to retransn */

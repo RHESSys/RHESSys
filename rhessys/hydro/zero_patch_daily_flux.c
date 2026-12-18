@@ -80,6 +80,7 @@ int zero_patch_daily_flux( struct patch_object *patch,
 	cdf->do_soil3c_loss = 0.0;
 	cdf->do_soil4c_loss = 0.0;
 	cdf->total_DOC_loss = 0.0;
+	cdf->resprout_c = 0.0;
 	/* daily turnover fluxes */
 	cdf->leafc_to_litr1c = 0.0;
 	cdf->leafc_to_litr2c = 0.0;

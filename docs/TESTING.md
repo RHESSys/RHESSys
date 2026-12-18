@@ -243,7 +243,7 @@ From `out/basin_carbon_daily.csv` (basin averages, kgC/m²). Same form: residual
 
 | Role                               | Output variables (filter names)                                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Input                              | `patch.net_plant_psn` (photosynthesis minus maintenance and growth respiration, cover-weighted)                                                  |
+| Input                              | `patch.net_plant_psn` (photosynthesis minus maintenance and growth respiration, cover-weighted); `patch.cdf.resprout_c` (carbon put in by resprouting strata; optional, counted as 0 if the filter lacks it) |
 | Outputs: heterotrophic respiration | `patch.cdf.litr1c_hr` to `litr4c_hr`, `patch.cdf.litr1c_hr_bg` to `litr4c_hr_bg`, `patch.cdf.soil1c_hr` to `soil4c_hr`                           |
 | Outputs: other                     | `patch.streamflow_DOC`, `hill.gw.DOCout`                                                                                                         |
 | Outputs: fire                      | `patch.fire_c_veg_consumed` (plants and coarse woody debris burned), `patch.fire.litter_c_consumed`, `patch.fire.soil_c_consumed`                |

@@ -26,6 +26,7 @@ Carbon and nitrogen balances (REPORT ONLY, never fail): same form,
 Carbon, out/basin_carbon_daily.csv (kgC/m2). Closes to ~1e-4 on w8_fast since the November 2026
 fixes (mr_deficit repayment and litter 3 respiration):
   inputs  = net_plant_psn                             (GPP - MR - GR, cover-weighted)
+            + cdf.resprout_c                          (C put in by resprouting strata; optional column)
   outputs = heterotrophic resp (litr1-4 + litr1-4_bg + soil1-4 hr)
             + streamflow_DOC + gw.DOCout
             + fire_c_veg_consumed + fire.litter_c_consumed + fire.soil_c_consumed
@@ -97,7 +98,7 @@ def water_balance(path, max_daily, max_cum_frac):
 CARBON_HR = ["cdf.litr1c_hr", "cdf.litr2c_hr", "cdf.litr3c_hr", "cdf.litr4c_hr", "cdf.litr1c_hr_bg",
              "cdf.litr2c_hr_bg", "cdf.litr3c_hr_bg", "cdf.litr4c_hr_bg", "cdf.soil1c_hr", "cdf.soil2c_hr", "cdf.soil3c_hr", "cdf.soil4c_hr"]
 CARBON = dict(name="carbon", unit="kgC/m2", decimals=4,
-              inputs=["net_plant_psn"],
+              inputs=["net_plant_psn", "cdf.resprout_c"],
               outputs=CARBON_HR + ["streamflow_DOC", "gw.DOCout", "fire_c_veg_consumed",
                                     "fire.litter_c_consumed", "fire.soil_c_consumed"],
               stores=["totalc", "soil_cs.DOC", "surface_DOC", "ash_DOC", "gw.DOC"])
@@ -110,8 +111,9 @@ NITROGEN = dict(name="nitrogen", unit="kgN/m2", decimals=6,
                         "NO3_stored", "fertilizer_NO3", "fertilizer_NH4", "ash_DON", "gw.NO3", "gw.NH4", "gw.DON"])
 
 
-# Fire terms added 2026-11-24; older filters and references without them still get a report.
-OPTIONAL = {"fire.litter_c_consumed", "fire.soil_c_consumed",
+# Fire terms added 2026-11-24, resprout C 2026-12-17; older filters and references without them still get a report.
+OPTIONAL = {"cdf.resprout_c",
+            "fire.litter_c_consumed", "fire.soil_c_consumed",
             "fire_n_veg_consumed", "fire.litter_n_consumed", "fire.soil_n_consumed"}
 
 
